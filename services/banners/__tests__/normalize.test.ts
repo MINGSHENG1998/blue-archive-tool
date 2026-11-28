@@ -1,4 +1,5 @@
 import {
+  clearRepeatNewFlags,
   normalizeBanner,
   normalizeBanners,
   normalizeCharacter,
@@ -413,5 +414,71 @@ describe("normalizeBanners", () => {
 
   it("returns [] for nothing", () => {
     expect(normalizeBanners([], [])).toEqual([]);
+  });
+
+  it("drops NEW from a rerun when the characters doc still says isNew", () => {
+    // Shared doc flag (isNew: true) joined into both banners: only the debut keeps it.
+    const docs = [
+      { id: "rerun", data: bannerDoc({ type: "Rerun", startDate: "2027-02-02", endDate: "2027-02-09" }) },
+      { id: "debut", data: bannerDoc() },
+    ];
+    const banners = normalizeBanners(docs, charDocs);
+    expect(banners.map((b) => [b.id, b.characters.map((c) => c.isNew)])).toEqual([
+      ["debut", [true, true]],
+      ["rerun", [false, false]],
+    ]);
+  });
+});
+
+describe("clearRepeatNewFlags", () => {
+  const at = (date: string, id: string, characters: Record<string, unknown>[], end?: string) =>
+    normalizeBanner(id, {
+      startDate: date,
+      endDate: end ?? "2030-01-01",
+      type: "New",
+      characters,
+    })!;
+
+  it("keeps NEW on the first banner and clears it on later ones", () => {
+    const debut = at("2026-11-17", "debut", [{ ...hikari, id: "a" }]);
+    const rerun = at("2027-03-02", "rerun", [{ ...hikari, id: "b" }]);
+    const [first, later] = clearRepeatNewFlags([debut, rerun]);
+    expect(first.characters[0].isNew).toBe(true);
+    expect(later.characters[0].isNew).toBe(false);
+    expect(first).toBe(debut);
+  });
+
+  it("does not depend on input order", () => {
+    const debut = at("2026-11-17", "debut", [hikari]);
+    const rerun = at("2027-03-02", "rerun", [hikari]);
+    const out = clearRepeatNewFlags([rerun, debut]);
+    expect(out.map((b) => [b.id, b.characters[0].isNew])).toEqual([
+      ["rerun", false],
+      ["debut", true],
+    ]);
+  });
+
+  it("matches by student id, or by name when there is none", () => {
+    const unlinked = { name: "Mystery", isNew: true };
+    const debut = at("2026-11-17", "debut", [{ ...hikari, name: "Hikari (old spelling)" }, unlinked]);
+    const rerun = at("2027-03-02", "rerun", [hikari, { ...unlinked, name: "MYSTERY" }]);
+    const [, later] = clearRepeatNewFlags([debut, rerun]);
+    expect(later.characters.map((c) => c.isNew)).toEqual([false, false]);
+  });
+
+  it("keeps NEW on banners that start at the same instant", () => {
+    const main = at("2026-11-17", "main", [hikari]);
+    const side = at("2026-11-17", "side", [hikari]);
+    const out = clearRepeatNewFlags([main, side]);
+    expect(out.map((b) => b.characters[0].isNew)).toEqual([true, true]);
+  });
+
+  it("never sets NEW, leaves other students alone and is idempotent", () => {
+    const debut = at("2026-11-17", "debut", [{ ...hikari, isNew: false }]);
+    const later = at("2027-03-02", "later", [hikari, nozomi]);
+    const once = clearRepeatNewFlags([debut, later]);
+    expect(once[0].characters[0].isNew).toBe(false);
+    expect(once[1].characters.map((c) => c.isNew)).toEqual([false, true]);
+    expect(clearRepeatNewFlags(once)).toEqual(once);
   });
 });

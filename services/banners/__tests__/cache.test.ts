@@ -109,6 +109,13 @@ describe("reviveBannersCache", () => {
     expect(revived?.banners.map((b) => b.id)).toEqual(["b1", "b2"]);
   });
 
+  it("clears NEW on repeat appearances in a cache written before that rule", () => {
+    const stored = JSON.parse(JSON.stringify({ fetchedAt: 9, banners }));
+    for (const banner of stored.banners) banner.characters[0].isNew = true;
+    const revived = reviveBannersCache(stored);
+    expect(revived?.banners.map((b) => b.characters[0].isNew)).toEqual([true, false]);
+  });
+
   it("accepts an empty schedule", () => {
     expect(reviveBannersCache({ banners: [], fetchedAt: 3 })).toEqual({
       banners: [],

@@ -12,6 +12,7 @@ export {
   utcDayKey,
 } from "./time";
 export {
+  clearRepeatNewFlags,
   compareBanners,
   normalizeBanner,
   normalizeBanners,

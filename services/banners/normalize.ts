@@ -305,9 +305,54 @@ export function compareBanners(a: Banner, b: Banner): number {
   );
 }
 
+/** Same student across banners: by SchaleDB id, else by stored name. */
+const studentKey = (character: BannerCharacter): string | null =>
+  character.studentId !== undefined
+    ? `id:${character.studentId}`
+    : character.name
+      ? `name:${character.name.toLowerCase()}`
+      : null;
+
+/**
+ * A student is only "new" on their first banner. `isNew` lives on the shared
+ * `characters` doc, which wins over each banner's embedded copy, so a flag the
+ * backoffice has not cleared yet would otherwise stamp NEW on every later
+ * rerun too. Clears `isNew` wherever the same student is in a banner that
+ * started strictly earlier; never sets it. Pure and idempotent.
+ */
+export function clearRepeatNewFlags(banners: readonly Banner[]): Banner[] {
+  const firstStart = new Map<string, number>();
+  for (const banner of banners) {
+    for (const character of banner.characters) {
+      const key = studentKey(character);
+      if (!key) continue;
+      const seen = firstStart.get(key);
+      if (seen === undefined || banner.startAt < seen) {
+        firstStart.set(key, banner.startAt);
+      }
+    }
+  }
+
+  return banners.map((banner) => {
+    const isRepeat = (character: BannerCharacter) => {
+      const key = studentKey(character);
+      const first = key ? firstStart.get(key) : undefined;
+      return first !== undefined && first < banner.startAt;
+    };
+    if (!banner.characters.some((c) => c.isNew && isRepeat(c))) return banner;
+    return {
+      ...banner,
+      characters: banner.characters.map((c) =>
+        c.isNew && isRepeat(c) ? { ...c, isNew: false } : c,
+      ),
+    };
+  });
+}
+
 /**
  * Every usable banner, sorted, ended ones included (selection is select.ts's
- * job). Duplicate doc ids keep the first occurrence.
+ * job). Duplicate doc ids keep the first occurrence. Repeat appearances lose
+ * their NEW flag (clearRepeatNewFlags).
  */
 export function normalizeBanners(
   bannerDocs: readonly RawDoc[],
@@ -327,5 +372,5 @@ export function normalizeBanners(
     seen.add(banner.id);
     out.push(banner);
   }
-  return out.sort(compareBanners);
+  return clearRepeatNewFlags(out.sort(compareBanners));
 }

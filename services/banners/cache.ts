@@ -9,7 +9,11 @@
 import { readJson, writeJson } from "@/services/userdata/storage";
 import { asRecord } from "@/services/userdata/sanitize";
 
-import { compareBanners, normalizeBanner } from "./normalize";
+import {
+  clearRepeatNewFlags,
+  compareBanners,
+  normalizeBanner,
+} from "./normalize";
 import type { Banner } from "./types";
 
 /** Bump the version to abandon every existing cache in one move. */
@@ -38,7 +42,8 @@ export function reviveBannersCache(raw: unknown): BannersCache | null {
     seen.add(banner.id);
     banners.push(banner);
   }
-  return { banners: banners.sort(compareBanners), fetchedAt };
+  // A cache written before the repeat-NEW rule still gets it on the way out.
+  return { banners: clearRepeatNewFlags(banners.sort(compareBanners)), fetchedAt };
 }
 
 /** The cached schedule, or null when absent, corrupt or unreadable. */
