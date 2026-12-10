@@ -16,8 +16,9 @@ import type { AtkType, DefType } from "@/dto/game.dto";
 import { useColors } from "@/hooks/useColors";
 import InlineAd from "@/services/ads/InlineAd";
 import { schoolsOf, type GameStudent } from "@/services/gamedata";
-import { collectionGroups, selectStudentFiles, watchesUnit, type FileFilters } from "@/services/students/view";
+import { STUDENT_SORT_KEYS, collectionGroups, defaultDirection, selectStudentFiles, studentSortStore, watchesUnit, type FileFilters, type StudentSortKey } from "@/services/students/view";
 import { MAX_IMPORT_LENGTH, unitEntry, unitIdOf, type RosterImportError } from "@/services/userdata/roster";
+import { usePersistentState } from "@/services/userdata/usePersistentState";
 export { ErrorBoundary } from "expo-router";
 
 const ATTACKS: AtkType[] = ["explosive", "piercing", "mystic", "sonic", "chemical"];
@@ -38,12 +39,16 @@ export default function StudentsScreen() {
   const [mode, setMode] = useState<"browse" | "register">("browse");
   const [query, setQuery] = useState("");
   const [filters, setFilters] = useState<FileFilters>({ region: "global" });
-  const [sheet, setSheet] = useState<"filters" | "collection" | "import" | null>(null);
+  const [sheet, setSheet] = useState<"filters" | "sort" | "collection" | "import" | null>(null);
   const [editing, setEditing] = useState<GameStudent | null>(null);
   const [paste, setPaste] = useState("");
   const [feedback, setFeedback] = useState("");
-  const results = useMemo(() => selectStudentFiles(students, { ...filters, query }, roster.entries, watchlist.ids, displayName),
-    [students, filters, query, roster.entries, watchlist.ids, displayName]);
+  const sort = usePersistentState(studentSortStore);
+  const results = useMemo(() => selectStudentFiles(students, { ...filters, query }, roster.entries, watchlist.ids, displayName, sort.value),
+    [students, filters, query, roster.entries, watchlist.ids, displayName, sort.value]);
+  const sortLabels: Record<StudentSortKey, string> = { rarity: s.sortRarity, stars: s.sortStars, weapon: s.sortWeapon, name: s.sortName, recent: s.sortRecent };
+  const pickSort = (key: StudentSortKey) => sort.update(prev => prev.key === key ? prev : { key, descending: defaultDirection(key) });
+  const sortIcon = sort.value.descending ? "sort-descending" : "sort-ascending";
   const stats = useMemo(() => collectionGroups(students, roster.entries, filters.region), [students, roster.entries, filters.region]);
   const schools = useMemo(() => schoolsOf(students), [students]);
   const columns = width >= 650 ? 5 : width >= 420 ? 4 : 3;
@@ -99,6 +104,8 @@ export default function StudentsScreen() {
         <SearchField value={query} onChangeText={setQuery} placeholder={s.search} />
         <View style={styles.row}>
           <FilterPill label={`${s.filters}${filterCount ? ` · ${filterCount}` : ""}`} selected={filterCount > 0} onPress={() => setSheet("filters")} icon="filter-variant" />
+          <FilterPill label={sortLabels[sort.value.key]} icon={sortIcon} onPress={() => setSheet("sort")}
+            accessibilityLabel={`${s.sort}: ${sortLabels[sort.value.key]}, ${sort.value.descending ? s.descending : s.ascending}`} />
           <FilterPill label={s.owned} selected={filters.owned === "owned"} disabled={!roster.ready} onPress={() => patch({ owned: filters.owned === "owned" ? "all" : "owned" })} />
           <FilterPill label={s.watched} selected={filters.watched} disabled={!watchlist.ready} onPress={() => patch({ watched: !filters.watched })} />
         </View>
@@ -125,6 +132,15 @@ export default function StudentsScreen() {
       </View>
       <View style={styles.sheetActions}><SignalButton label={s.clear} variant="ghost" onPress={() => { setFilters({ region: "global" }); setQuery(""); }} />
         <SignalButton label={s.apply} onPress={() => setSheet(null)} /></View>
+    </BottomSheet>
+    <BottomSheet visible={sheet === "sort"} onClose={() => setSheet(null)} title={s.sort}>
+      <View style={styles.facet}>
+        <View style={styles.row}>{STUDENT_SORT_KEYS.map(key => <FilterPill key={key} label={sortLabels[key]} selected={sort.value.key === key} onPress={() => pickSort(key)} />)}</View>
+      </View>
+      <View style={styles.row}>{([true, false] as const).map(descending => <FilterPill key={String(descending)} label={descending ? s.descending : s.ascending}
+        icon={descending ? "sort-descending" : "sort-ascending"} selected={sort.value.descending === descending}
+        onPress={() => sort.update(prev => ({ ...prev, descending }))} />)}</View>
+      <View style={styles.sheetActions}><SignalButton label={s.apply} onPress={() => setSheet(null)} /></View>
     </BottomSheet>
     <BottomSheet visible={sheet === "collection"} onClose={() => setSheet(null)} title={s.collection}>
       <Text style={[type.caption, { color: c.textSecondary, marginBottom: 20 }]}>{s.linked}</Text>

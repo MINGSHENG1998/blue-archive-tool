@@ -22,6 +22,7 @@ import {
 import { AdFreeProvider, useAdFreeContext } from "@/contexts/ad-free-context";
 import { AdsProvider, useAds } from "@/contexts/ads-context";
 import { useAppOpenAd } from "@/services/ads/appOpen";
+import { CHECK_DELAY_MS, checkForPlayUpdate } from "@/services/appUpdate";
 
 import { GameDataProvider } from "@/contexts/gamedata-context";
 import { AppDataProviders } from "@/contexts/app-data-providers";
@@ -118,6 +119,7 @@ function ThemedApp() {
       <NavThemeProvider value={navTheme}>
         <SparkProvider>
         <AppOpenAdGate />
+        <AppUpdateCheck />
         <Stack screenOptions={{ headerShown: false, animation: reduced ? "none" : "slide_from_right", contentStyle: { backgroundColor: c.appBg } }}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="student/[id]" />
@@ -138,6 +140,15 @@ function ThemedApp() {
       </NavThemeProvider>
     </PaperProvider>
   );
+}
+
+// Renders nothing; once per launch asks Google Play whether a newer version is out.
+function AppUpdateCheck() {
+  useEffect(() => {
+    const timer = setTimeout(() => void checkForPlayUpdate(), CHECK_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  return null;
 }
 
 // Renders nothing; owns the foreground-return app-open ad.

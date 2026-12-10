@@ -41,8 +41,13 @@ export interface BannersContextValue extends BannerSelection {
   bannersFor: (studentId: number) => Banner[];
 }
 
-/** On returning to the foreground, refetch when the last network copy is older than this. */
-export const BANNERS_STALE_MS = 30 * 60 * 1000;
+/**
+ * On returning to the foreground, refetch when the last network copy is older
+ * than this. The schedule changes about once a week and every launch fetches
+ * anyway; banner starts and ends are tracked locally (nextChangeAt), so a long
+ * window costs nothing in freshness and keeps Firestore reads down.
+ */
+export const BANNERS_STALE_MS = 6 * 60 * 60 * 1000;
 
 // The provider sleeps until the next start/end instead of polling. Very long
 // timers are unreliable on mobile (and warn on Android), so it wakes at most
