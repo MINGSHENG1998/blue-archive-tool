@@ -64,6 +64,7 @@
         }
       ],
       "expo-iap",
+      "./plugins/withLegacyBackHandling",
       [
         "expo-build-properties",
         {
