@@ -5,8 +5,11 @@ export const TIP_SKUS = {
   LARGE: 'tip_chicken_rice',
 } as const;
 
+export type LicenseStatus = 'unknown' | 'owned' | 'none';
+
 export interface AdFreeHookResult {
   isAdFree: boolean;
+  licenseStatus: LicenseStatus;
   settled: boolean;
   productPrices?: Readonly<Record<string, string>>;
   purchaseTip: (sku: string) => Promise<'success' | 'cancelled'>;
@@ -16,6 +19,7 @@ export interface AdFreeHookResult {
 export function useAdFree(): AdFreeHookResult {
   return {
     isAdFree: false,
+    licenseStatus: 'unknown',
     settled: true,
     productPrices: {},
     purchaseTip: () => Promise.reject('Purchases are not available on web'),

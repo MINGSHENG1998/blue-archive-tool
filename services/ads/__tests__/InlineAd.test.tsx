@@ -69,6 +69,8 @@ jest.mock('expo-iap', () => ({
 const mockAdFree = (isAdFree: boolean) => ({
   isAdFree,
   hasTipped: isAdFree,
+  licenseStatus: 'unknown' as const,
+  needsLicenseClaim: false,
   passUntil: 0,
   settled: true,
   grantPass: jest.fn(),

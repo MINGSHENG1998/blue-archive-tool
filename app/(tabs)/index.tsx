@@ -11,6 +11,7 @@ import { homeStyles } from '@/components/home/HomeRow';
 import { LobbyResources } from '@/components/home/LobbyResources';
 import { RecruitmentHero } from '@/components/home/RecruitmentHero';
 import { SupportPromptCard } from '@/components/home/SupportPromptCard';
+import { SupporterClaimSheet } from '@/components/home/SupporterClaimSheet';
 import { ToolsWidget } from '@/components/home/ToolsWidget';
 import { useFocusedNow } from '@/components/home/useFocusedNow';
 import { useHomeLayout } from '@/components/home/useHomeLayout';
@@ -64,6 +65,7 @@ export default function HomeScreen() {
 
     <Text style={[type.caption, styles.source, { color: c.textMuted }]}>{s.dataSource}</Text>
     <CustomizeHomeSheet visible={editing} onClose={() => setEditing(false)} home={home} />
+    <SupporterClaimSheet />
   </ScreenLayout>;
 }
 

@@ -1,4 +1,5 @@
 import React, { createContext, useContext } from 'react';
+import { Platform } from 'react-native';
 import { useAdFree, type AdFreeHookResult } from '@/hooks/useAdFree';
 import { useAdPass } from '@/hooks/useAdPass';
 
@@ -13,10 +14,18 @@ export interface AdFreeState extends AdFreeHookResult {
   grantPass: () => Promise<void>;
   /** False until both the purchase flag and the pass have been read. */
   settled: boolean;
+  /**
+   * Tipped on a build that consumed tips: ads are off on this phone, but the
+   * Google account holds no license, so a reinstall or a new phone would lose
+   * it. Drives the one-time free license claim card.
+   */
+  needsLicenseClaim: boolean;
 }
 
 export const AdFreeContext = createContext<AdFreeState>({
   isAdFree: false,
+  licenseStatus: 'unknown',
+  needsLicenseClaim: false,
   hasTipped: false,
   passUntil: 0,
   settled: false,
@@ -35,6 +44,7 @@ export function AdFreeProvider({ children }: { children: React.ReactNode }) {
     passUntil: pass.until,
     grantPass: pass.grant,
     settled: purchase.settled && pass.settled,
+    needsLicenseClaim: Platform.OS === 'android' && purchase.isAdFree && purchase.licenseStatus === 'none',
   };
   return (
     <AdFreeContext.Provider value={value}>
