@@ -1,0 +1,71 @@
+diff --git a/node_modules/react-native-screens/lib/commonjs/components/Screen.js b/node_modules/react-native-screens/lib/commonjs/components/Screen.js
+index 2be555a..256faa4 100644
+--- a/node_modules/react-native-screens/lib/commonjs/components/Screen.js
++++ b/node_modules/react-native-screens/lib/commonjs/components/Screen.js
+@@ -155,15 +155,7 @@ const InnerScreen = exports.InnerScreen = /*#__PURE__*/_react.default.forwardRef
+       // https://github.com/software-mansion/react-native-screens/pull/1208
+       ,
+       ref: handleRef,
+-      onTransitionProgress: !isNativeStack ? undefined : _reactNative.Animated.event([{
+-        nativeEvent: {
+-          progress,
+-          closing,
+-          goingForward
+-        }
+-      }], {
+-        useNativeDriver: true
+-      })
++      onTransitionProgress: undefined
+     }), !isNativeStack ?
+     // see comment of this prop in types.tsx for information why it is needed
+     children : /*#__PURE__*/_react.default.createElement(_TransitionProgressContext.default.Provider, {
+diff --git a/node_modules/react-native-screens/lib/module/components/Screen.js b/node_modules/react-native-screens/lib/module/components/Screen.js
+index 8b3c5ee..d193190 100644
+--- a/node_modules/react-native-screens/lib/module/components/Screen.js
++++ b/node_modules/react-native-screens/lib/module/components/Screen.js
+@@ -151,15 +151,7 @@ export const InnerScreen = /*#__PURE__*/React.forwardRef(function InnerScreen(pr
+       // https://github.com/software-mansion/react-native-screens/pull/1208
+       ,
+       ref: handleRef,
+-      onTransitionProgress: !isNativeStack ? undefined : Animated.event([{
+-        nativeEvent: {
+-          progress,
+-          closing,
+-          goingForward
+-        }
+-      }], {
+-        useNativeDriver: true
+-      })
++      onTransitionProgress: undefined
+     }), !isNativeStack ?
+     // see comment of this prop in types.tsx for information why it is needed
+     children : /*#__PURE__*/React.createElement(TransitionProgressContext.Provider, {
+diff --git a/node_modules/react-native-screens/src/components/Screen.tsx b/node_modules/react-native-screens/src/components/Screen.tsx
+index e2566cb..88a7d39 100644
+--- a/node_modules/react-native-screens/src/components/Screen.tsx
++++ b/node_modules/react-native-screens/src/components/Screen.tsx
+@@ -226,22 +226,8 @@ export const InnerScreen = React.forwardRef<View, ScreenProps>(
+             // This prevents showing blank screen when navigating between multiple screens with freezing
+             // https://github.com/software-mansion/react-native-screens/pull/1208
+             ref={handleRef}
+-            onTransitionProgress={
+-              !isNativeStack
+-                ? undefined
+-                : Animated.event(
+-                    [
+-                      {
+-                        nativeEvent: {
+-                          progress,
+-                          closing,
+-                          goingForward,
+-                        },
+-                      },
+-                    ],
+-                    { useNativeDriver: true },
+-                  )
+-            }>
++            // blue-archive-tool patch: no native-driven Animated.event (Fabric on RN 0.79 can crash in addAnimatedEventToView); nothing reads useTransitionProgress.
++            onTransitionProgress={undefined}>
+             {!isNativeStack ? ( // see comment of this prop in types.tsx for information why it is needed
+               children
+             ) : (

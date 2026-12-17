@@ -1,0 +1,28 @@
+diff --git a/node_modules/@react-navigation/native-stack/lib/module/views/NativeStackView.native.js b/node_modules/@react-navigation/native-stack/lib/module/views/NativeStackView.native.js
+index b83806b..e405263 100644
+--- a/node_modules/@react-navigation/native-stack/lib/module/views/NativeStackView.native.js
++++ b/node_modules/@react-navigation/native-stack/lib/module/views/NativeStackView.native.js
+@@ -201,7 +201,8 @@ const SceneView = ({
+       headerHeight: rawAnimatedHeaderHeight
+     }
+   }], {
+-    useNativeDriver,
++    // blue-archive-tool patch: JS-driven; native-driven events crash Fabric on RN 0.79 (addAnimatedEventToView: node does not exist)
++    useNativeDriver: false,
+     listener: e => {
+       if (e.nativeEvent && typeof e.nativeEvent === 'object' && 'headerHeight' in e.nativeEvent && typeof e.nativeEvent.headerHeight === 'number') {
+         const headerHeight = e.nativeEvent.headerHeight;
+diff --git a/node_modules/@react-navigation/native-stack/src/views/NativeStackView.native.tsx b/node_modules/@react-navigation/native-stack/src/views/NativeStackView.native.tsx
+index 06aa31e..eaac847 100644
+--- a/node_modules/@react-navigation/native-stack/src/views/NativeStackView.native.tsx
++++ b/node_modules/@react-navigation/native-stack/src/views/NativeStackView.native.tsx
+@@ -311,7 +311,8 @@ const SceneView = ({
+           },
+         ],
+         {
+-          useNativeDriver,
++          // blue-archive-tool patch: JS-driven; native-driven events crash Fabric on RN 0.79 (addAnimatedEventToView: node does not exist)
++          useNativeDriver: false,
+           listener: (e) => {
+             if (
+               e.nativeEvent &&

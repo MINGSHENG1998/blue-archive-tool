@@ -108,6 +108,16 @@ It downloads missing icons from SchaleDB and deploys Hosting. Commit
 - Tabs use haptic feedback via `expo-haptics`
 - Custom `components/NumberInput.tsx` — number input with adjustable speed for game calculators
 
+### Patched dependencies
+
+`patches/` is applied by `patch-package` on every install (postinstall). It
+removes native-driven `Animated.event`s from react-native-screens and
+native-stack: on Android Fabric (RN 0.79) they crashed in
+`addAnimatedEventToView: Animated node with tag [N] does not exist`.
+`services/__tests__/nativeAnimatedEvents.test.ts` fails if an upgrade drops a
+patch; regenerate it (`npx patch-package <pkg>`, move the package's
+`android/build` and `android/.cxx` aside first or it overflows).
+
 ### Ads
 
 Google AdMob is integrated via `react-native-google-mobile-ads`. Ad unit IDs are configured in `app.json` under the `react-native-google-mobile-ads` plugin config. The `InlineAd` component is used inline on screens like banner.
